@@ -21,6 +21,9 @@ linters:
       exclude-functions:
         - (io.Closer).Close
         - (*github.com/redis/go-redis/v9.Client).Close
+        # Writes the error response itself; a failed write means the client left.
+        - github.com/bakhod1r/errorx.WriteProblemRequest
+        - github.com/bakhod1r/errorx.WriteProblem
     gosec:
       excludes:
         - G104 # unchecked errors: errcheck owns this
@@ -30,7 +33,12 @@ linters:
       - std-error-handling
     rules:
       - path: _test\.go
-        linters: [gosec, noctx, bodyclose]
+        # Test fixtures: ignored writes and literal methods/statuses are fine.
+        linters: [gosec, noctx, bodyclose, errcheck, usestdlibvars]
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
 
 formatters:
   enable:

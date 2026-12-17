@@ -11,14 +11,15 @@ import (
 	"time"
 
 	"github.com/exaring/otelpgx"
-	"github.com/iBlog/iblog-monolith-go/internal/domain"
-	"github.com/iBlog/iblog-monolith-go/migrations"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
+
+	"github.com/iBlog/iblog-monolith-go/internal/domain"
+	"github.com/iBlog/iblog-monolith-go/migrations"
 )
 
 // Options tune the pool. Zero values fall back to env (PG_*) and then to
@@ -44,7 +45,7 @@ func Connect(ctx context.Context, url string, opts Options) (*pgxpool.Pool, erro
 		return nil, err
 	}
 	applyPoolConfig(cfg, opts)
-	cfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithTrimSQLInSpanName())
+	cfg.ConnConfig.Tracer = otelpgx.NewTracer()
 	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -80,8 +81,8 @@ const (
 )
 
 func applyPoolConfig(cfg *pgxpool.Config, o Options) {
-	cfg.MaxConns = or(o.MaxConns, int32(envInt("PG_MAX_CONNS", defaultMaxConns)))
-	cfg.MinConns = min(or(o.MinConns, int32(envInt("PG_MIN_CONNS", defaultMinConns))), cfg.MaxConns)
+	cfg.MaxConns = or(o.MaxConns, int32(envInt("PG_MAX_CONNS", defaultMaxConns)))                    //nolint:gosec // small operator-set pool size
+	cfg.MinConns = min(or(o.MinConns, int32(envInt("PG_MIN_CONNS", defaultMinConns))), cfg.MaxConns) //nolint:gosec // small operator-set pool size
 	cfg.MaxConnLifetime = or(o.MaxConnLifetime, envDuration("PG_MAX_CONN_LIFETIME", defaultMaxConnLifetime))
 	cfg.MaxConnIdleTime = or(o.MaxConnIdleTime, envDuration("PG_MAX_CONN_IDLE_TIME", defaultMaxConnIdleTime))
 	cfg.HealthCheckPeriod = or(o.HealthCheckPeriod, envDuration("PG_HEALTH_CHECK_PERIOD", defaultHealthCheckPeriod))

@@ -11,10 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"go.uber.org/zap"
+
 	"github.com/iBlog/iblog-monolith-go/internal/application"
 	"github.com/iBlog/iblog-monolith-go/internal/domain"
 	"github.com/iBlog/iblog-monolith-go/internal/domain/user"
-	"go.uber.org/zap"
 )
 
 // Limiter allows n requests per window for key.

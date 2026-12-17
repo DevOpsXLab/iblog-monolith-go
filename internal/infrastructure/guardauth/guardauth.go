@@ -50,6 +50,7 @@ func Open(ctx context.Context, db *pgxpool.Pool, rdb *redis.Client, o Options) (
 		Logger:             slog.New(zapslog.NewHandler(zap.L().Core())),
 		PasswordHashParams: hash,
 		AuditEmailKey:      emailKey,
+		Session:            guard.SessionPolicy{IdleTimeout: o.SessionIdle, AbsoluteTimeout: o.SessionAbsolute},
 	})
 	if err != nil {
 		return nil, err
@@ -142,6 +143,23 @@ func (i Identity) CreateAccount(ctx context.Context, userID int, email, password
 	if errors.Is(err, identitydomain.ErrEmailTaken) || errors.Is(err, identitydomain.ErrAccountExists) {
 		return domain.ErrConflict
 	}
+	return passwordErr(err)
+}
+
+// passwordErr turns a Guard password-policy rejection (too short, too common,
+// same as the email...) into a validation error the client can show, instead
+// of an opaque 500.
+func passwordErr(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, identitydomain.ErrCommonPassword):
+		return domain.Invalid("password is too common, choose another one")
+	case errors.Is(err, identitydomain.ErrPasswordMatchesEmail):
+		return domain.Invalid("password must not match the email")
+	case errors.Is(err, identitydomain.ErrWeakPassword):
+		return domain.Invalid("password is too weak")
+	}
 	return err
 }
 
@@ -217,12 +235,12 @@ func (i Identity) ChangePassword(ctx context.Context, userID int, oldPassword, n
 	if errors.Is(err, identitydomain.ErrInvalidCredentials) {
 		return domain.Invalid("current password is wrong")
 	}
-	return err
+	return passwordErr(err)
 }
 
 func (i Identity) SetPassword(ctx context.Context, userID int, password string) error {
 	if err := i.G.Identity.SetPassword(ctx, identitydomain.UserID(uid(userID)), password); err != nil {
-		return err
+		return passwordErr(err)
 	}
 	return i.revokeCredentials(ctx, userID)
 }
@@ -329,7 +347,7 @@ var rolePermissions = map[string][]string{
 	},
 }
 
-var permissionDocs = map[string]string{
+var permissionDocs = map[string]string{ //nolint:gosec // permission descriptions
 	"app.access":         "use the API at all; deny policies on it close access by time or network",
 	"post.create":        "publish posts",
 	"post.read_draft":    "read anyone's drafts and scheduled posts",

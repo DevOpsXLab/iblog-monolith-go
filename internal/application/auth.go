@@ -397,7 +397,7 @@ func (a *Accounts) Follow(ctx context.Context, actor user.User, username string)
 	}
 	created, err := a.users.Follow(ctx, actor.ID, target.ID)
 	if err == nil && created {
-		a.blog.notify(ctx, social.Notification{Type: social.NotifyFollow, ActorID: actor.ID}, target.ID)
+		_ = a.blog.notify(ctx, social.Notification{Type: social.NotifyFollow, ActorID: actor.ID}, target.ID)
 	}
 	return err
 }

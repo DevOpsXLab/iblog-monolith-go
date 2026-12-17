@@ -29,7 +29,7 @@ func (l *fileLookuper) Lookup(key string) (string, bool) {
 	if !ok || path == "" {
 		return "", false
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // *_FILE is operator config, reading it is the point
 	if err != nil {
 		// Lookup cannot fail; Load reports it after parsing. Never log the value.
 		l.errs = append(l.errs, fmt.Errorf("config: %s_FILE: %w", key, err))

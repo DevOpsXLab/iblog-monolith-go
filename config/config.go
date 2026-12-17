@@ -57,6 +57,9 @@ type Config struct {
 	// "Authorization: Bearer <token>". Empty keeps /metrics off the public port.
 	MetricsToken string `env:"METRICS_TOKEN,secret" desc:"bearer token for /metrics on the public port (>= 32 chars); empty = not served there"`
 
+	SessionIdle     time.Duration `env:"SESSION_IDLE" default:"720h" desc:"sign a user out after this long without a request; equal to SESSION_ABSOLUTE means no idle sign-out"`
+	SessionAbsolute time.Duration `env:"SESSION_ABSOLUTE" default:"720h" desc:"maximum session lifetime, even when active"`
+
 	MigrateOnStart     bool          `env:"MIGRATE_ON_START" default:"true" desc:"apply app + Guard migrations and the access seed at start, under advisory locks (dev convenience); set false in prod and run cmd/migrate as a release job"`
 	DBMaxConns         int32         `env:"DB_MAX_CONNS" default:"20" desc:"Postgres pool size"`
 	DBMinConns         int32         `env:"DB_MIN_CONNS" default:"2" desc:"Postgres idle connections kept open"`

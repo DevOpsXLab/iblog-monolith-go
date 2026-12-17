@@ -91,10 +91,12 @@ func New(ctx context.Context, cfg config.Config) (_ *Services, err error) {
 	s.close = append(s.close, func() { rdb.Close() })
 
 	g, err := guardauth.Open(ctx, db, rdb, guardauth.Options{
-		HashMemoryKiB: cfg.PasswordHashMemoryKiB,
-		HashTime:      cfg.PasswordHashTime,
-		HashThreads:   cfg.PasswordHashThreads,
-		AuditEmailKey: cfg.AuditEmailKey,
+		HashMemoryKiB:   cfg.PasswordHashMemoryKiB,
+		HashTime:        cfg.PasswordHashTime,
+		HashThreads:     cfg.PasswordHashThreads,
+		AuditEmailKey:   cfg.AuditEmailKey,
+		SessionIdle:     cfg.SessionIdle,
+		SessionAbsolute: cfg.SessionAbsolute,
 		// Guard schema + access seed run here only with MIGRATE_ON_START;
 		// otherwise cmd/migrate owns them.
 		Migrate:     cfg.MigrateOnStart,

@@ -17,7 +17,7 @@ import (
 // Application error codes (errorx leaves 6xxx to applications). A code and
 // its number never change once released; add new ones at the end.
 const (
-	ErrInvalidCredentials     = "INVALID_CREDENTIALS"
+	ErrInvalidCredentials     = "INVALID_CREDENTIALS" //nolint:gosec // error code, not a credential
 	ErrEmailNotVerified       = "EMAIL_NOT_VERIFIED"
 	ErrUserBlocked            = "USER_BLOCKED"
 	ErrImportForbiddenAddress = "IMPORT_FORBIDDEN_ADDRESS"

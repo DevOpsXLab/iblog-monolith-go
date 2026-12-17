@@ -54,9 +54,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer shutdownTelemetry(context.Background())
+	defer func() { _ = shutdownTelemetry(context.Background()) }()
 	logger := telemetry.NewLogger()
-	defer logger.Sync()
+	defer func() { _ = logger.Sync() }()
 	zap.ReplaceGlobals(logger)
 	slog.SetDefault(slog.New(zapslog.NewHandler(logger.Core())))
 
@@ -77,7 +77,7 @@ func run() error {
 		// Liveness for -healthcheck: the worker has no public listener.
 		mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		srv := &http.Server{Addr: cfg.MetricsAddr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
-		go srv.ListenAndServe()
+		go func() { _ = srv.ListenAndServe() }()
 		defer srv.Close()
 	}
 	zap.L().Info("worker running", zap.String("version", version), zap.String("commit", commit))
@@ -98,7 +98,11 @@ func healthcheck() int {
 		return 1
 	}
 	c := http.Client{Timeout: 2 * time.Second}
-	resp, err := c.Get("http://127.0.0.1:" + port + "/healthz")
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:"+port+"/healthz", nil)
+	if err != nil {
+		return 1
+	}
+	resp, err := c.Do(req)
 	if err != nil {
 		return 1
 	}

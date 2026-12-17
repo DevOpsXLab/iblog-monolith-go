@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Declared before the first FROM so every FROM line can use them.
-ARG GO_VERSION=1.27.1
+ARG GO_VERSION=1.27.4
 ARG DISTROLESS_TAG=nonroot
 
 # ---------- builder ----------

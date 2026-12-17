@@ -3,6 +3,7 @@ package guardauth
 import (
 	"encoding/hex"
 	"fmt"
+	"time"
 
 	"github.com/bakhod1r/guard"
 )
@@ -22,6 +23,11 @@ type Options struct {
 	Migrate bool
 	// AccessRules are the config-driven moderator gates seeded with Migrate.
 	AccessRules AccessRules
+	// SessionIdle ends a session after this long without a request;
+	// SessionAbsolute caps its lifetime. Zero keeps Guard's default
+	// (30m idle / 7d absolute).
+	SessionIdle     time.Duration
+	SessionAbsolute time.Duration
 }
 
 // Argon2id floor Guard enforces (OWASP minimum).

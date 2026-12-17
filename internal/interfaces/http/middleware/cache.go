@@ -57,7 +57,7 @@ func Cache(rdb *redis.Client, next http.Handler) http.Handler {
 		if body, err := rdb.Get(ctx, key).Bytes(); err == nil {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("X-Cache", "HIT")
-			w.Write(body)
+			_, _ = w.Write(body) //nolint:gosec // cached JSON API response
 			return
 		}
 

@@ -50,10 +50,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer shutdownTelemetry(context.Background())
+	defer func() { _ = shutdownTelemetry(context.Background()) }()
 	// Rebuild now that OTel is up: adds the OTLP log pipeline when enabled.
 	logger := telemetry.NewLogger()
-	defer logger.Sync()
+	defer func() { _ = logger.Sync() }()
 	zap.ReplaceGlobals(logger)
 	slog.SetDefault(slog.New(zapslog.NewHandler(logger.Core()))) // libraries logging via slog
 
@@ -113,7 +113,7 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if metrics != nil {
-		defer metrics.Shutdown(shutdownCtx)
+		defer func() { _ = metrics.Shutdown(shutdownCtx) }()
 	}
 	if err := srv.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		if !errors.Is(err, context.DeadlineExceeded) {
@@ -133,7 +133,11 @@ func healthcheck() int {
 		port = "8080"
 	}
 	c := http.Client{Timeout: 2 * time.Second}
-	resp, err := c.Get("http://127.0.0.1:" + port + "/api/healthz")
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:"+port+"/api/healthz", nil) //nolint:gosec // loopback probe
+	if err != nil {
+		return 1
+	}
+	resp, err := c.Do(req) //nolint:gosec // loopback probe
 	if err != nil {
 		return 1
 	}

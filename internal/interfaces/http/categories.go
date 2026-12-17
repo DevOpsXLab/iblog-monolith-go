@@ -2,7 +2,6 @@ package http
 
 import (
 	"net/http"
-	"strconv"
 )
 
 type categoryInput struct {
@@ -137,5 +136,3 @@ func (h *Handler) adminUsers(w http.ResponseWriter, r *http.Request) {
 		respond(w, r, http.StatusOK, u, err, "")
 	}
 }
-
-func itoa(n int) string { return strconv.Itoa(n) }

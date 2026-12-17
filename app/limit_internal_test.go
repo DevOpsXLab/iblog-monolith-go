@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iBlog/iblog-monolith-go/config"
 	"github.com/bakhod1r/guard/ratelimit"
+
+	"github.com/iBlog/iblog-monolith-go/config"
 )
 
 func TestLimitWithFailsClosedOnlyForSensitiveKeys(t *testing.T) {

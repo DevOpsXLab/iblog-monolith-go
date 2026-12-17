@@ -19,14 +19,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iBlog/iblog-monolith-go/app"
-	"github.com/iBlog/iblog-monolith-go/config"
 	"github.com/gen2brain/webp"
 	"github.com/testcontainers/testcontainers-go"
 	tcminio "github.com/testcontainers/testcontainers-go/modules/minio"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
 	"github.com/testcontainers/testcontainers-go/wait"
+
+	"github.com/iBlog/iblog-monolith-go/app"
+	"github.com/iBlog/iblog-monolith-go/config"
 )
 
 type env struct {
@@ -1027,7 +1028,7 @@ func TestAccountLifecycle(t *testing.T) {
 	if posts.Total != 0 {
 		t.Errorf("deleted user's posts still listed: %d", posts.Total)
 	}
-	ali = anon.login("ali", "reset-pass1") // restores
+	_ = anon.login("ali", "reset-pass1") // restores
 	anon.do("GET", "/api/users/ali", nil, 200, nil)
 }
 

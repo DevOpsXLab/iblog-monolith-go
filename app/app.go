@@ -138,7 +138,7 @@ func New(ctx context.Context, cfg config.Config) (_ *App, err error) {
 	// user status (ban), audit log.
 	httpguard.Mount(api, g, gopts)
 
-	var h http.Handler = withoutGuardLogin(middleware.SpanRoute(api))
+	h := withoutGuardLogin(middleware.SpanRoute(api))
 	h = middleware.Cache(rdb, h)
 	h = guardauth.WithPrincipal(h)
 	h = guardauth.AccessGate(g, ip, loc)(h)
@@ -241,7 +241,7 @@ func mountDocs(mux *http.ServeMux, cfg config.Config) {
 		Production: cfg.DocsProduction || !cfg.Dev(),
 		Servers:    []spector.Server{{URL: cfg.PublicURL}},
 		Security: map[string]spector.SecurityScheme{
-			"bearerAuth": {Type: "http", Scheme: "bearer", BearerFormat: "opaque session token"},
+			"bearerAuth": {Type: "http", Scheme: "bearer", BearerFormat: "opaque session token"}, //nolint:gosec // scheme name, not a secret
 		},
 	})
 	mux.HandleFunc(base, func(w http.ResponseWriter, r *http.Request) {
@@ -249,7 +249,7 @@ func mountDocs(mux *http.ServeMux, cfg config.Config) {
 		if r.URL.RawQuery != "" {
 			target += "?" + r.URL.RawQuery // keep ?key= on the first visit
 		}
-		http.Redirect(w, r, target, http.StatusMovedPermanently)
+		http.Redirect(w, r, target, http.StatusMovedPermanently) //nolint:gosec // same-origin: base is a constant path
 	})
 	mux.Handle(base+"/", http.StripPrefix(base, docs))
 }

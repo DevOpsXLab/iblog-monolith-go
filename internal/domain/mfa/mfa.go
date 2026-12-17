@@ -6,7 +6,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha1"
+	"crypto/sha1" //nolint:gosec // RFC 6238 TOTP mandates HMAC-SHA1 for authenticator apps
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base32"
@@ -61,7 +61,7 @@ func Code(secret string, step int64) (string, error) {
 		return "", err
 	}
 	var msg [8]byte
-	binary.BigEndian.PutUint64(msg[:], uint64(step))
+	binary.BigEndian.PutUint64(msg[:], uint64(step)) //nolint:gosec // TOTP step is non-negative unix time / period
 	m := hmac.New(sha1.New, key)
 	m.Write(msg[:])
 	sum := m.Sum(nil)

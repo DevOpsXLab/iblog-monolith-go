@@ -77,8 +77,8 @@ func translateGuard(w http.ResponseWriter, r *http.Request, status int, body []b
 		var e struct {
 			Error struct{ Code, Message string } `json:"error"`
 		}
-		json.Unmarshal(body, &e)
-		errorx.WriteProblemRequest(w, r, guardProblem(status, e.Error.Code, e.Error.Message))
+		_ = json.Unmarshal(body, &e) // non-JSON body: generic problem
+		_ = errorx.WriteProblemRequest(w, r, guardProblem(status, e.Error.Code, e.Error.Message))
 		return
 	}
 	var obj map[string]json.RawMessage
@@ -96,9 +96,9 @@ func translateGuard(w http.ResponseWriter, r *http.Request, status int, body []b
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
-	w.Write([]byte(`{"data":`))
-	w.Write(data)
-	w.Write([]byte("}\n"))
+	_, _ = w.Write([]byte(`{"data":`))
+	_, _ = w.Write(data)
+	_, _ = w.Write([]byte("}\n"))
 }
 
 // guardProblem maps a Guard error code to the API's error codes; Guard's
@@ -130,7 +130,7 @@ func guardProblem(status int, code, msg string) *errorx.AppError {
 	e := errorx.New(c, "guard: "+code).WithDetails(msg)
 	e.HTTPStatus = status // keep Guard's status (e.g. 413, 423)
 	if code != "" && code != "internal" {
-		e.WithExtension("reason", code)
+		_ = e.WithExtension("reason", code)
 	}
 	return e
 }

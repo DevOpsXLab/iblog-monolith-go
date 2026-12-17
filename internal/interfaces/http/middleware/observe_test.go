@@ -15,7 +15,7 @@ func TestObserveLabelsInnerRoute(t *testing.T) {
 	// An outer wrapper re-derives the request, as Cache/RequestID do.
 	inner := SpanRoute(mux)
 	h := Observe(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		inner.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), struct{}{}, 1)))
+		inner.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), testKey{}, 1)))
 	}))
 	before := counter(t, requests.WithLabelValues("GET", "GET /api/things/{id}", "200"))
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/things/7", nil))
@@ -24,10 +24,12 @@ func TestObserveLabelsInnerRoute(t *testing.T) {
 	}
 }
 
+type testKey struct{}
+
 func TestObserveRepanicsAbortHandler(t *testing.T) {
 	h := Observe(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { panic(http.ErrAbortHandler) }))
 	defer func() {
-		if v := recover(); v != http.ErrAbortHandler {
+		if v := recover(); v != http.ErrAbortHandler { //nolint:errorlint // recover value, not a wrapped error
 			t.Fatalf("recovered %v, want http.ErrAbortHandler", v)
 		}
 	}()

@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iBlog/iblog-monolith-go/internal/domain"
 	"github.com/bakhod1r/emailx"
+
+	"github.com/iBlog/iblog-monolith-go/internal/domain"
 )
 
 // DeletionGrace is how long a deleted account can be restored by logging in

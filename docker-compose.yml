@@ -34,6 +34,12 @@ services:
   # ---------- infra ----------
   postgres:
     image: postgres:18-alpine
+    # pg_stat_statements: per-query stats for the PostgreSQL dashboard (top / slowest queries)
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+    labels:
+      container.type: db # awesome-grafana: opens the PostgreSQL dashboard
+      container.team: iblog
+      container.env: dev
     environment:
       POSTGRES_USER: blog
       POSTGRES_PASSWORD: blog
@@ -50,6 +56,10 @@ services:
 
   redis:
     image: redis:8-alpine
+    labels:
+      container.type: cache # awesome-grafana: opens the Redis dashboard
+      container.team: iblog
+      container.env: dev
     ports:
       - "127.0.0.1:6380:6379"
     volumes:
@@ -66,6 +76,13 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: minio12345
+      MINIO_PROMETHEUS_AUTH_TYPE: public # /minio/v2/metrics/* without a token (local dev only)
+    labels:
+      container.type: storage # awesome-grafana: opens the Storage dashboard
+      container.team: iblog
+      container.env: dev
+      prometheus.port: "9000"
+      prometheus.path: /minio/v2/metrics/cluster
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001" # web console
@@ -79,6 +96,10 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.31.4
+    labels:
+      container.type: mail
+      container.team: iblog
+      container.env: dev
     ports:
       - "127.0.0.1:8025:8025" # web UI; SMTP 1025 stays on the compose network
     healthcheck:
@@ -109,6 +130,11 @@ services:
       context: .
       target: api
     image: iblog-api:dev
+    labels:
+      container.type: backend # awesome-grafana: opens the App Endpoints dashboard
+      container.lang: go
+      container.team: iblog
+      container.env: dev
     environment:
       <<: *app-env
       WORKER: "false" # jobs run in the worker service
@@ -130,9 +156,57 @@ services:
       context: .
       target: worker
     image: iblog-worker:dev
+    labels:
+      container.type: worker
+      container.lang: go
+      container.team: iblog
+      container.env: dev
     environment:
       <<: *app-env
       METRICS_ADDR: ":9090" # worker -healthcheck needs this listener
+
+  # ---------- monitoring ----------
+  # Exporters for the infra above. The awesome-grafana stack finds them on its
+  # own (discoverer scrapes containers that serve /metrics).
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    command:
+      - --auto-discover-databases
+      - --exclude-databases=template0,template1
+      - --extend.query-path=/etc/postgres-exporter/queries.yaml # per-service activity, top queries, table sizes
+      - --collector.stat_statements
+      - --collector.statio_user_tables
+      - --collector.statio_user_indexes
+      - --collector.long_running_transactions
+      - --collector.database_wraparound
+      - --collector.stat_activity_autovacuum
+      - --collector.postmaster
+      - --collector.replication_slot
+    environment:
+      DATA_SOURCE_NAME: postgres://blog:blog@postgres:5432/blog?sslmode=disable
+    volumes:
+      - ./monitoring/postgres-queries.yaml:/etc/postgres-exporter/queries.yaml:ro
+    labels:
+      container.type: exporter
+      container.team: iblog
+      container.env: dev
+      prometheus.port: "9187"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    labels:
+      container.type: exporter
+      container.team: iblog
+      container.env: dev
+      prometheus.port: "9121"
+    depends_on:
+      redis:
+        condition: service_healthy
 
   # Dev-only demo data from the iblog-seed repo (../../seed). Not started by
   # `up`; run it once:
